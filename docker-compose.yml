@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-uttarakhand_treks}
       POSTGRES_USER: ${POSTGRES_USER:-trek_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Database password is required}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
