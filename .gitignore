@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+aws_credentials*
+
+# Node / Frontend (React + Vite)
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+*.local
+npm-debug.log*
+
+# Data Engineering Local Artifacts (preserve Raw master dataset!)
+pipeline/data/silver/*
+!pipeline/data/silver/.gitkeep
+pipeline/data/gold/*
+!pipeline/data/gold/.gitkeep
+pipeline/data/raw/weather/*
+!pipeline/data/raw/weather/.gitkeep
+pipeline/data_quality/reports/*
+!pipeline/data_quality/reports/.gitkeep
+
+# Explicitly keep the master Raw dataset tracked
+!pipeline/data/raw/treks/Trek_100.csv
+
+# Spark / Airflow / Databricks local runtime artifacts
+spark-warehouse/
+metastore_db/
+derby.log
+logs/*
+pipeline/airflow/logs/*
+*.log
+*.pid
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
