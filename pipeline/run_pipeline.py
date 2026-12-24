@@ -6,14 +6,13 @@ Run from the project root:
 
 from __future__ import annotations
 
-import json
 import logging
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from pipeline.config.storage_config import PROJECT_ROOT
+from pipeline.config.storage_config import PROJECT_ROOT, load_storage_config
 from pipeline.data_quality.duplicate_detection import (
     assign_duplicate_groups,
     detect_duplicates,
@@ -25,6 +24,7 @@ from pipeline.data_quality.quality_checks import (
 )
 from pipeline.ingestion.csv_loader import load_raw_treks_csv
 from pipeline.ingestion.schema_validator import validate_schema
+from pipeline.schemas.trek_contract import configure_pipeline_logging, write_json
 from pipeline.transformations.build_gold import (
     build_difficulty_analytics,
     build_season_analytics,
@@ -34,24 +34,19 @@ from pipeline.transformations.clean_trek_data import PIPELINE_VERSION, clean_tre
 
 logger = logging.getLogger("pipeline.run_pipeline")
 
-DEFAULT_RAW_CSV = PROJECT_ROOT / "pipeline" / "data" / "raw" / "treks" / "Trek_100.csv"
-DEFAULT_SILVER_DIR = PROJECT_ROOT / "pipeline" / "data" / "silver"
-DEFAULT_GOLD_DIR = PROJECT_ROOT / "pipeline" / "data" / "gold"
-DEFAULT_REPORTS_DIR = PROJECT_ROOT / "pipeline" / "data_quality" / "reports"
+_DEFAULT_STORAGE = load_storage_config()
+DEFAULT_RAW_CSV = _DEFAULT_STORAGE.raw_trek_csv_path
+DEFAULT_SILVER_DIR = Path(_DEFAULT_STORAGE.silver_uri)
+DEFAULT_GOLD_DIR = Path(_DEFAULT_STORAGE.gold_uri)
+DEFAULT_REPORTS_DIR = Path(_DEFAULT_STORAGE.reports_uri)
 
 
 def _configure_logging() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
-        datefmt="%Y-%m-%dT%H:%M:%S",
-    )
+    configure_pipeline_logging()
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
-        json.dump(payload, handle, indent=2, ensure_ascii=False)
+    write_json(path, payload)
 
 
 def run_pipeline(

@@ -2,23 +2,17 @@
 
 from __future__ import annotations
 
-import hashlib
 import logging
 from pathlib import Path
 from typing import Tuple
 
 import pandas as pd
 
+from pipeline.schemas.trek_contract import compute_file_sha256
+
 logger = logging.getLogger(__name__)
 
-
-def compute_file_sha256(path: Path) -> str:
-    """Compute SHA-256 checksum of a file without modifying it."""
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(65536), b""):
-            digest.update(chunk)
-    return digest.hexdigest().upper()
+__all__ = ["compute_file_sha256", "load_raw_treks_csv"]
 
 
 def load_raw_treks_csv(csv_path: Path) -> Tuple[pd.DataFrame, dict[str, object]]:

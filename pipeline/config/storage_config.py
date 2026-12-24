@@ -27,6 +27,8 @@ class StorageConfig:
     raw_prefix: str
     silver_prefix: str
     gold_prefix: str
+    reports_root: Path = PROJECT_ROOT / "pipeline" / "data_quality" / "reports"
+    reports_prefix: str = "reports"
 
     def _local_uri(self, relative: str) -> str:
         return str((self.local_root / relative).resolve())
@@ -38,6 +40,22 @@ class StorageConfig:
             )
         suffix = f"/{relative.lstrip('/')}" if relative else ""
         return f"s3://{self.s3_bucket}/{prefix.strip('/')}{suffix}"
+
+    @property
+    def raw_trek_csv_path(self) -> Path:
+        """Resolve local Path to the immutable Bronze Trek_100.csv source file."""
+        raw_path = Path(self.raw_trek_csv)
+        if not raw_path.is_absolute():
+            raw_path = PROJECT_ROOT / raw_path
+        return raw_path.resolve()
+
+    @property
+    def raw_trek_csv_uri(self) -> str:
+        """Resolve Raw Trek CSV URI for either local disk or AWS S3."""
+        if self.backend == "s3":
+            file_name = Path(self.raw_trek_csv).name
+            return self._s3_uri(self.raw_prefix, f"treks/{file_name}")
+        return str(self.raw_trek_csv_path)
 
     @property
     def raw_treks_uri(self) -> str:
@@ -63,6 +81,18 @@ class StorageConfig:
             return self._s3_uri(self.gold_prefix)
         return self._local_uri("gold")
 
+    @property
+    def reports_uri(self) -> str:
+        """Centralized data-quality & pipeline execution reports location."""
+        if self.backend == "s3":
+            return self._s3_uri(self.reports_prefix)
+        return str(self.reports_root.resolve())
+
+    @property
+    def phase2_archive_dir(self) -> Path:
+        """Local archive directory holding historical Phase 2 Pandas CSV outputs."""
+        return (self.local_root / "archive" / "phase2_pandas").resolve()
+
 
 def load_storage_config() -> StorageConfig:
     """Build a :class:`StorageConfig` from environment variables."""
@@ -75,6 +105,11 @@ def load_storage_config() -> StorageConfig:
     if not local_root.is_absolute():
         local_root = PROJECT_ROOT / local_root
 
+    reports_root_env = os.getenv("PIPELINE_REPORTS_DIR", "pipeline/data_quality/reports")
+    reports_root = Path(reports_root_env)
+    if not reports_root.is_absolute():
+        reports_root = PROJECT_ROOT / reports_root
+
     return StorageConfig(
         backend=backend,
         local_root=local_root,
@@ -84,4 +119,6 @@ def load_storage_config() -> StorageConfig:
         raw_prefix=os.getenv("AWS_S3_RAW_PREFIX", "raw"),
         silver_prefix=os.getenv("AWS_S3_SILVER_PREFIX", "silver"),
         gold_prefix=os.getenv("AWS_S3_GOLD_PREFIX", "gold"),
+        reports_root=reports_root,
+        reports_prefix=os.getenv("AWS_S3_REPORTS_PREFIX", "reports"),
     )

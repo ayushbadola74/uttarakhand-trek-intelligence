@@ -1,1 +1,1 @@
-"""Uttarakhand Trek Intelligence — Phase 2 Data Engineering Pipeline."""
+"""Uttarakhand Trek Intelligence — Consolidated Data Engineering Pipeline (Phase 3.5)."""

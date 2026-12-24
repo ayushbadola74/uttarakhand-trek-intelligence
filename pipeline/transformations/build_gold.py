@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import pandas as pd
 
+from pipeline.schemas.trek_contract import round_or_none
+
 
 def _round_or_none(value: object, digits: int = 2) -> float | None:
     if value is None or pd.isna(value):
         return None
-    return round(float(value), digits)
+    return round_or_none(value, digits=digits)
 
 
 def build_trek_summary(

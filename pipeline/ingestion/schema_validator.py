@@ -3,49 +3,26 @@
 from __future__ import annotations
 
 import logging
-import re
 from dataclasses import dataclass, field
 from typing import List, Tuple
 
 import pandas as pd
 
+from pipeline.schemas.trek_contract import (
+    MISSING_TOKENS,
+    SOURCE_COLUMNS,
+    UK_LAT_MAX,
+    UK_LAT_MIN,
+    UK_LON_MAX,
+    UK_LON_MIN,
+    is_missing_token_raw,
+    standardize_column_name,
+)
+
 logger = logging.getLogger(__name__)
 
-EXPECTED_COLUMNS: Tuple[str, ...] = (
-    "trek_id",
-    "trek_name",
-    "category",
-    "starting_point",
-    "start_lat",
-    "start_lon",
-    "start_elevation",
-    "ending_point",
-    "end_lat",
-    "end_lon",
-    "end_elevation",
-    "distance_km",
-    "duration_days",
-    "difficulty",
-    "best_season",
-    "approx_cost",
-)
-
-MISSING_TOKENS = frozenset(
-    {"", "needs_verification", "na", "n/a", "null", "none", "nan", "-"}
-)
-
-# Standard Uttarakhand geographic bounds (warning check only, not hard rejection)
-UK_LAT_MIN, UK_LAT_MAX = 28.7, 31.5
-UK_LON_MIN, UK_LON_MAX = 77.5, 81.1
-
-
-def standardize_column_name(name: str) -> str:
-    """Convert raw column headers into clean snake_case identifiers."""
-    cleaned = str(name).strip().lstrip("\ufeff").lower()
-    cleaned = re.sub(r"[\s\-/]+", "_", cleaned)
-    cleaned = re.sub(r"[^a-z0-9_]", "", cleaned)
-    cleaned = re.sub(r"_+", "_", cleaned).strip("_")
-    return cleaned
+# Backward-compatible alias for Phase 2 callers and tests
+EXPECTED_COLUMNS: Tuple[str, ...] = SOURCE_COLUMNS
 
 
 @dataclass
@@ -80,12 +57,9 @@ class SchemaValidationResult:
 
 def is_missing_token(value: object) -> bool:
     """Return True if value is null, blank, or a known missing-value placeholder."""
-    if value is None:
-        return True
     if isinstance(value, float) and pd.isna(value):
         return True
-    text = str(value).strip().lower()
-    return text in MISSING_TOKENS
+    return is_missing_token_raw(value)
 
 
 def validate_schema(

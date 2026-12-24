@@ -37,8 +37,16 @@ pipeline/data/gold/*
 !pipeline/data/gold/.gitkeep
 pipeline/data/raw/weather/*
 !pipeline/data/raw/weather/.gitkeep
+pipeline/data/archive/*
+pipeline/data/pyspark/
 pipeline/data_quality/reports/*
 !pipeline/data_quality/reports/.gitkeep
+
+# Generated Parquet & Spark commit markers
+*.parquet/
+_SUCCESS
+._SUCCESS.crc
+*.crc
 
 # Explicitly keep the master Raw dataset tracked
 !pipeline/data/raw/treks/Trek_100.csv

@@ -6,33 +6,7 @@ import re
 from typing import Optional
 
 from pipeline.ingestion.schema_validator import is_missing_token
-
-MONTH_ORDER = {
-    "jan": ("Jan", 1),
-    "january": ("Jan", 1),
-    "feb": ("Feb", 2),
-    "february": ("Feb", 2),
-    "mar": ("Mar", 3),
-    "march": ("Mar", 3),
-    "apr": ("Apr", 4),
-    "april": ("Apr", 4),
-    "may": ("May", 5),
-    "jun": ("Jun", 6),
-    "june": ("Jun", 6),
-    "jul": ("Jul", 7),
-    "july": ("Jul", 7),
-    "aug": ("Aug", 8),
-    "august": ("Aug", 8),
-    "sep": ("Sep", 9),
-    "sept": ("Sep", 9),
-    "september": ("Sep", 9),
-    "oct": ("Oct", 10),
-    "october": ("Oct", 10),
-    "nov": ("Nov", 11),
-    "november": ("Nov", 11),
-    "dec": ("Dec", 12),
-    "december": ("Dec", 12),
-}
+from pipeline.schemas.trek_contract import MONTH_ORDER
 
 _RANGE_RE = re.compile(r"^\s*([A-Za-z]+)\s*[-–—−]\s*([A-Za-z]+)\s*$")
 _SINGLE_RE = re.compile(r"^\s*([A-Za-z]+)\s*$")

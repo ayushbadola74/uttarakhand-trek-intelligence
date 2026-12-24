@@ -3,22 +3,24 @@
 from __future__ import annotations
 
 import logging
-import re
-from difflib import SequenceMatcher
 from typing import Any, List
 
 import pandas as pd
 
-logger = logging.getLogger(__name__)
+from pipeline.schemas.trek_contract import (
+    BUSINESS_COLUMNS,
+    build_duplicate_group_map,
+    name_similarity as _name_similarity,
+    norm_text,
+)
 
-_NON_ALNUM_RE = re.compile(r"[^a-z0-9\s]+")
+logger = logging.getLogger(__name__)
 
 
 def _norm_text(value: object) -> str:
     if value is None or pd.isna(value):
         return ""
-    cleaned = _NON_ALNUM_RE.sub(" ", str(value).lower())
-    return " ".join(cleaned.split())
+    return norm_text(value)
 
 
 def _safe_float(value: object) -> float | None:
@@ -41,17 +43,6 @@ def _same_number(a: object, b: object, tol: float = 1e-6) -> bool:
     return abs(fa - fb) <= tol
 
 
-def _name_similarity(name_a: str, name_b: str) -> float:
-    na, nb = _norm_text(name_a), _norm_text(name_b)
-    if not na or not nb:
-        return 0.0
-    seq_ratio = SequenceMatcher(None, na, nb).ratio()
-    tokens_a, tokens_b = set(na.split()), set(nb.split())
-    overlap = len(tokens_a & tokens_b) / min(len(tokens_a), len(tokens_b))
-    # Give credit for substring / shared core route tokens (e.g., "Vasuki Tal" in "Kedarnath-Vasuki Tal")
-    return round(max(seq_ratio, 0.75 * overlap), 3)
-
-
 def detect_duplicates(silver_df: pd.DataFrame) -> dict[str, Any]:
     """Detect duplicate IDs, exact duplicate rows, and near-duplicate route candidates.
 
@@ -63,24 +54,7 @@ def detect_duplicates(silver_df: pd.DataFrame) -> dict[str, Any]:
     dup_id_values = sorted(int(v) for v in id_series[id_series.duplicated()].unique().tolist())
 
     # 2. Exact duplicate records (comparing all source/business columns)
-    business_cols = [
-        "trek_name",
-        "category",
-        "starting_point",
-        "start_lat",
-        "start_lon",
-        "start_elevation",
-        "ending_point",
-        "end_lat",
-        "end_lon",
-        "end_elevation",
-        "distance_km",
-        "duration_days",
-        "difficulty",
-        "best_season",
-        "approx_cost",
-    ]
-    available_biz_cols = [c for c in business_cols if c in silver_df.columns]
+    available_biz_cols = [c for c in BUSINESS_COLUMNS if c in silver_df.columns]
     exact_full_dups = int(silver_df.duplicated(subset=["trek_id", *available_biz_cols]).sum())
     exact_non_id_dups = int(silver_df.duplicated(subset=available_biz_cols).sum())
 
@@ -212,40 +186,19 @@ def assign_duplicate_groups(
     silver_df: pd.DataFrame, candidates_df: pd.DataFrame
 ) -> pd.DataFrame:
     """Attach non-destructive ``potential_duplicate_group`` labels using union-find."""
-    parent: dict[int, int] = {}
-
-    def find(x: int) -> int:
-        parent.setdefault(x, x)
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    def union(a: int, b: int) -> None:
-        ra, rb = find(a), find(b)
-        if ra != rb:
-            if ra < rb:
-                parent[rb] = ra
-            else:
-                parent[ra] = rb
-
-    for row in candidates_df.to_dict(orient="records"):
-        id_a, id_b = row.get("trek_id_a"), row.get("trek_id_b")
-        if id_a is not None and id_b is not None:
-            union(int(id_a), int(id_b))
-
-    roots_sorted = sorted({find(node) for node in parent})
-    group_map = {root: f"DUP_GRP_{idx:02d}" for idx, root in enumerate(roots_sorted, start=1)}
+    pairs = [
+        (int(row["trek_id_a"]), int(row["trek_id_b"]))
+        for row in candidates_df.to_dict(orient="records")
+        if row.get("trek_id_a") is not None and row.get("trek_id_b") is not None
+    ]
+    group_map = build_duplicate_group_map(pairs)
 
     enriched = silver_df.copy()
 
     def _label(trek_id: object) -> str | None:
         if pd.isna(trek_id):
             return None
-        tid = int(trek_id)
-        if tid not in parent:
-            return None
-        return group_map[find(tid)]
+        return group_map.get(int(trek_id))
 
     enriched["potential_duplicate_group"] = enriched["trek_id"].map(_label)
     return enriched
