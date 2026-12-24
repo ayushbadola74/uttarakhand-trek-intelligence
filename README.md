@@ -2,8 +2,8 @@
 
 Data engineering and geospatial discovery platform for Uttarakhand trekking routes, built around the immutable master dataset [`pipeline/data/raw/treks/Trek_100.csv`](pipeline/data/raw/treks/Trek_100.csv) (100 records, 16 columns).
 
-> **Current Status:** **Phase 3.5 — Consolidated Single-Medallion Local Pipeline**  
-> One central Medallion layout (`pipeline/data/{raw,silver,gold}/`) powered independently by **PySpark** reading Raw Bronze directly into typed Snappy Parquet, with centralized reporting in `pipeline/data_quality/reports/` and a zero-dependency shared schema contract (`pipeline/schemas/trek_contract.py`). AWS S3, Databricks, Airflow, PostGIS loading, interactive maps, and AI safety prediction remain planned for Phases 4–10.
+> **Current Status:** **Phase 4 — AWS S3 Adapter & Sync Implemented Locally (Zero Cloud Writes Yet)**  
+> One central Medallion layout (`pipeline/data/{raw,silver,gold}/`) powered independently by **PySpark** reading Raw Bronze directly into typed Snappy Parquet, with centralized reporting in `pipeline/data_quality/reports/`, a zero-dependency shared schema contract (`pipeline/schemas/trek_contract.py`), and a reusable `boto3` S3 adapter/sync CLI (`pipeline/storage/`, mock-tested locally — no bucket created or uploaded yet). Databricks, Airflow, PostGIS loading, interactive maps, and AI safety prediction remain planned for Phases 5–10.
 
 ---
 
@@ -33,8 +33,9 @@ uttarakhand-trek-intelligence/
 │   │   ├── silver/              # Silver (canonical): treks_silver.parquet/ (100 x 49)
 │   │   ├── gold/                # Gold (canonical): summary/difficulty/season/region Parquet
 │   │   └── archive/             # Archived Phase 2 Pandas CSV baseline
-│   ├── config/                  # Local / future AWS S3 storage path abstraction
-│   ├── cloud/s3/                # Planned AWS S3 adapter (Phase 4)
+│   ├── config/                  # Local / AWS S3 storage path abstraction
+│   ├── storage/                 # Phase 4 boto3 S3 adapter & dry-run sync CLI
+│   ├── cloud/s3/                # S3 integration pointer docs
 │   ├── schemas/                 # trek_100_raw_schema.md + shared trek_contract.py
 │   ├── data_quality/            # Validation, duplicate detection & centralized reports/
 │   ├── ingestion/               # Phase 2 Pandas reference ingestion
@@ -42,7 +43,7 @@ uttarakhand-trek-intelligence/
 │   ├── pyspark/                 # Production PySpark Bronze -> Silver -> Gold engine
 │   ├── airflow/                 # Planned Airflow DAGs (Phase 6, not installed)
 │   ├── databricks/              # Planned Databricks SQL/notebooks (Phase 5)
-│   └── tests/                   # Automated pytest suites (39 tests)
+│   └── tests/                   # Automated pytest suites (data, Spark, backend, S3 mocks)
 ├── docs/
 │   ├── architecture/            # System architecture diagram
 │   └── database/                # PostGIS schema plan
@@ -67,8 +68,11 @@ Run from the project root using `.venv`:
 # Include row-by-row reconciliation vs archived Phase 2 Pandas baseline
 .\.venv\Scripts\python.exe -m pipeline.pyspark.run_pyspark_pipeline --compare-pandas
 
-# Run full automated test suite (Phases 1, 2, and 3.5)
+# Run full automated test suite (Phases 1, 2, 3.5, and mocked Phase 4 S3)
 .\.venv\Scripts\python.exe -m pytest pipeline/tests -v
+
+# Preview AWS S3 upload plan (default --dry-run, zero AWS calls)
+.\.venv\Scripts\python.exe -m pipeline.storage.s3_sync --layer all --dry-run
 ```
 
 ### 3. Backend (FastAPI — Port `8000`)
@@ -92,6 +96,7 @@ npm run dev
 
 ## Documentation
 - [System Architecture](docs/architecture/system_architecture.md)
+- [AWS S3 Integration Guide](docs/architecture/aws_s3_integration.md)
 - [PostGIS Schema Plan](docs/database/postgis_schema_plan.md)
 - [`Trek_100.csv` Raw Schema & Quality Contract](pipeline/schemas/trek_100_raw_schema.md)
 - [AWS S3 Integration Notes](pipeline/cloud/s3/README.md)

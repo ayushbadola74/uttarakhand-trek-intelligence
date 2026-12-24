@@ -1,17 +1,10 @@
-# AWS S3 Integration (Planned)
+# AWS S3 Integration Notes
 
-This directory is reserved for the future AWS S3 storage adapter that mirrors the local Medallion layout:
+The reusable `boto3`-based S3 storage adapter and controlled sync CLI are implemented in:
 
-```text
-s3://<AWS_S3_BUCKET>/
-├── raw/
-│   ├── treks/Trek_100.csv        # Immutable source of truth
-│   └── weather/                  # Raw weather API snapshots
-├── silver/                       # Typed, validated Parquet datasets
-└── gold/                         # Analytics- & API-ready curated datasets
-```
+- [`pipeline/storage/s3_storage.py`](../../storage/s3_storage.py) — `S3StorageAdapter` (SSE-S3 encryption, SHA-256 verification, overwrite guard, no delete/create methods).
+- [`pipeline/storage/s3_sync.py`](../../storage/s3_sync.py) — CLI (`--dry-run` default, `--execute` opt-in).
+- [`pipeline/config/storage_config.py`](../../config/storage_config.py) — central `local` / `s3` path & prefix resolver.
 
-## Design Rules
-- No AWS credentials are assumed or required during local Phase 1/2 development (`STORAGE_BACKEND=local`).
-- When moving to AWS (`STORAGE_BACKEND=s3`), configure `AWS_S3_BUCKET` and `AWS_REGION` and authenticate via IAM roles, AWS SSO, or a named AWS CLI profile—never hardcode access keys in code or `.env`.
-- Storage paths are resolved through [`pipeline/config/storage_config.py`](../../config/storage_config.py).
+Full setup, security, cost-control, and PowerShell instructions:
+[`docs/architecture/aws_s3_integration.md`](../../../docs/architecture/aws_s3_integration.md).
